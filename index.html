@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>AI Income Auto-Pilot</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen pb-20">
+
+    <!-- Header -->
+    <div class="p-6 pt-12 bg-gradient-to-r from-purple-900 to-blue-900 shadow-lg rounded-b-3xl">
+        <h1 class="text-xs uppercase tracking-widest text-gray-300 mb-1">Total Balance</h1>
+        <div class="flex items-baseline">
+            <span class="text-4xl font-bold text-green-400">$</span>
+            <span id="totalBalance" class="text-5xl font-bold text-white">0.00</span>
+        </div>
+        <div class="mt-4 flex space-x-4">
+            <button onclick="withdraw('PayPal')" class="flex-1 bg-blue-600 py-2 rounded-xl text-sm font-semibold hover:bg-blue-500 transition">PayPal</button>
+            <button onclick="withdraw('CashApp')" class="flex-1 bg-green-600 py-2 rounded-xl text-sm font-semibold hover:bg-green-500 transition">CashApp</button>
+        </div>
+    </div>
+
+    <!-- Stats Chart -->
+    <div class="p-4 mt-4">
+        <div class="glass p-4 rounded-2xl">
+            <h2 class="text-sm text-gray-400 mb-2">Earnings Performance</h2>
+            <canvas id="incomeChart" height="200"></canvas>
+        </div>
+    </div>
+
+    <!-- Live AI Activity Log -->
+    <div class="p-4">
+        <h2 class="text-lg font-bold mb-3">AI Agent Activity</h2>
+        <div id="activityLog" class="space-y-3">
+            <!-- Logs appear here -->
+        </div>
+    </div>
+
+    <!-- Control Center -->
+    <div class="fixed bottom-0 w-full bg-gray-800 p-4 border-t border-gray-700 flex justify-between items-center z-50">
+        <div>
+            <p class="text-xs text-gray-400">Status</p>
+            <p id="systemStatus" class="text-green-400 font-bold">● Active</p>
+        </div>
+        <button id="toggleBtn" onclick="toggleSystem()" class="bg-red-500 px-6 py-2 rounded-full font-bold shadow-lg">STOP</button>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        // REALITY CHECK: To make this real, you would insert API keys for OpenAI/Stripe here.
+        // Currently, this simulates the workflow so you can see the app function.
+        let isRunning = true;
+        let balance = parseFloat(localStorage.getItem('ai_balance')) || 0.00;
+        let logs = [];
+
+        const balanceEl = document.getElementById('totalBalance');
+        const logContainer = document.getElementById('activityLog');
+        const statusEl = document.getElementById('systemStatus');
+        const toggleBtn = document.getElementById('toggleBtn');
+
+        // Update Balance on Load
+        balanceEl.innerText = balance.toFixed(2);
+
+        // Chart Setup
+        const ctx = document.getElementById('incomeChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Income ($)',
+                    data: [0, 0, 0, 0, 0, 0, balance],
+                    borderColor: '#34D399',
+                    tension: 0.4,
+                    fill: true,
+                    backgroundColor: 'rgba(52, 211, 153, 0.1)'
+                }]
+            },
+            options: { plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
+        });
+
+        // --- THE ENGINE (SIMULATION) ---
+        // In a real scenario, this function would call an API (e.g., Generate text -> Post to Blog -> Check Ad Revenue)
+        function runAITask() {
+            if (!isRunning) return;
+
+            const tasks = [
+                { task: "Analyzed market trends...", value: 0 },
+                { task: "Generated SEO Article (Topic: Tech)...", value: 0 },
+                { task: "Optimized keywords...", value: 0 },
+                { task: "Published content to web...", value: 0 },
+                { task: "Ad Impression received...", value: 0.05 }, // Micro-transaction
+                { task: "Affiliate Link Clicked...", value: 0.25 }
+            ];
+
+            const randomTask = tasks[Math.floor(Math.random() * tasks.length)];
+            
+            // Add Log
+            const div = document.createElement('div');
+            div.className = "glass p-3 rounded-xl flex justify-between items-center text-sm";
+            div.innerHTML = `<span>${randomTask.task}</span> <span class="${randomTask.value > 0 ? 'text-green-400' : 'text-gray-500'}">${randomTask.value > 0 ? '+$' + randomTask.value.toFixed(2) : ''}</span>`;
+            logContainer.prepend(div);
+            
+            // Limit logs to 10
+            if (logContainer.children.length > 10) logContainer.lastChild.remove();
+
+            // Update Money
+            if (randomTask.value > 0) {
+                balance += randomTask.value;
+                localStorage.setItem('ai_balance', balance);
+                balanceEl.innerText = balance.toFixed(2);
+                
+                // Update Chart visually
+                const newData = chart.data.datasets[0].data;
+                newData.shift();
+                newData.push(balance);
+                chart.update();
+            }
+
+            // Loop randomly between 2 to 8 seconds
+            setTimeout(runAITask, Math.random() * 6000 + 2000);
+        }
+
+        // --- CONTROLS ---
+        function toggleSystem() {
+            isRunning = !isRunning;
+            if (isRunning) {
+                statusEl.innerHTML = "● Active";
+                statusEl.classList.replace('text-red-500', 'text-green-400');
+                toggleBtn.innerText = "STOP";
+                toggleBtn.className = "bg-red-500 px-6 py-2 rounded-full font-bold shadow-lg";
+                runAITask();
+            } else {
+                statusEl.innerHTML = "● Paused";
+                statusEl.classList.replace('text-green-400', 'text-red-500');
+                toggleBtn.innerText = "START";
+                toggleBtn.className = "bg-green-500 px-6 py-2 rounded-full font-bold shadow-lg";
+            }
+        }
+
+        function withdraw(method) {
+            if(balance < 10) {
+                alert(`You need at least $10.00 to withdraw to ${method}. Keep the AI running!`);
+                return;
+            }
+            alert(`Initiating transfer of $${balance.toFixed(2)} to your ${method} account... (Simulated)`);
+            balance = 0;
+            localStorage.setItem('ai_balance', 0);
+            balanceEl.innerText = "0.00";
+            chart.data.datasets[0].data = [0,0,0,0,0,0,0];
+            chart.update();
+        }
+
+        // Start the engine
+        runAITask();
+
+    </script>
+</body>
+</html>
